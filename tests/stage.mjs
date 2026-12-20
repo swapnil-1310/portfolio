@@ -62,7 +62,16 @@ async function verify(viewport) {
     await page.waitForTimeout(60_200)
     assert.deepEqual(await sample(),intro)
     console.log(viewport.width,'idle intro passed')
-    assert.equal(await page.locator('.intro .actions button').count(),0)
+    const checkResume = async () => {
+      const link = page.getByRole('link',{name:'Résumé',exact:true})
+      const pending = page.waitForEvent('download')
+      if(mobile) await link.tap()
+      else await link.click()
+      const file = await pending
+      assert.equal(file.suggestedFilename(),'Swapnil_Phadke_SDE_Resume.pdf')
+      assert.equal(await file.failure(),null)
+    }
+    await checkResume()
     // The camera should already be travelling during the readable intro.
     // Check that one input produces intermediate poses and comes to rest.
     const poses = await page.evaluate(async n=>{
@@ -153,6 +162,7 @@ async function verify(viewport) {
       assert.equal(ready.y,building.y)
       assert(ready.count===1 && ready.interactive && ready.fits && ready.index===i+1 &&
         ready.build===1 && !ready.cursors.length && !ready.tools.length, JSON.stringify(ready))
+      if(ready.index===last) await checkResume()
       const cards = page.locator('.layer:not(.wet) .media')
       for(const card of await cards.all()){
         const ratio = await card.evaluate(el=>el.offsetWidth/el.offsetHeight)

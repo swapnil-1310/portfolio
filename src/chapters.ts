@@ -1,4 +1,4 @@
-export type LinkSlot = { label: string; href?: string }
+export type LinkSlot = { label: string; href?: string; download?: boolean }
 export type MediaSlot = { label: string; src?: string; kind: 'image' | 'video'; poster?:string }
 export type Chapter = { title: string; label: string } & (
   | { id: 'intro'; tagline: string; portrait: MediaSlot }
@@ -23,6 +23,7 @@ export const ui = {
     pause:'Pause motion', play:'Resume motion',
   },
 }
+export const resume = { label: ui.resume, href: '/Swapnil_Phadke_SDE_Resume.pdf', download: true }
 export const chapters: Chapter[] = [
   { id: 'intro', label: 'Intro', title: 'Swapnil Phadke',
     tagline: 'I build AI tools, web apps, and interactive 3D experiences.',
@@ -63,7 +64,7 @@ export const chapters: Chapter[] = [
       'Completed the GeeksforGeeks Campus Mantri program representing Keystone School of Engineering.'] },
   { id: 'contact', label: 'Contact', title: 'Contact',
     links: [{ label: 'GitHub', href: 'https://github.com/swapnil-1310' },
-      { label: 'LinkedIn', href: 'https://www.linkedin.com/in/swapnil-phadke-213b1b372' }] },
+      { label: 'LinkedIn', href: 'https://www.linkedin.com/in/swapnil-phadke-213b1b372' }, resume] },
 ]
 export const number = (value: number) => String(value).padStart(2, '0')
 export const workIndex = chapters.findIndex(chapter => chapter.id === ui.workId)

@@ -3,11 +3,11 @@ import { Cursor, IntroPiece, ChapterTitle } from './Assembly'
 import { Draft, Flight, Pulse, Resize, Scanner, Stamp, reveal, visualStyle } from './Gestures'
 import { range, smooth } from './motion'
 import { Icon, Media } from './Media'
-import { type Chapter, type LinkSlot, number, ui, workIndex, chapters } from './chapters'
+import { type Chapter, type LinkSlot, number, ui, workIndex, chapters, resume } from './chapters'
 
 function Link({slot,children}:{slot:LinkSlot;children?:ReactNode}) {
-  const inner = <>{children}{slot.label}{slot.href && <Icon name="arrow"/>}</>
-  return slot.href ? <a href={slot.href}>{inner}</a> : <span>{inner}</span>
+  const inner = <>{children}{slot.label}{slot.href && <Icon name={slot.download?'down':'arrow'}/>}</>
+  return slot.href ? <a href={slot.href} download={slot.download}>{inner}</a> : <span>{inner}</span>
 }
 export type Jump = (index:number)=>void
 
@@ -50,7 +50,10 @@ export function Page({index,progress=1,jump}:{index:number;progress?:number;jump
         <div className="copy">{head}
           <IntroPiece {...parts} layout>
             <p className="tag">{c.tagline}</p>
-            <div className="actions"><WorkButton jump={jump} primary/></div>
+            <div className="actions">
+              <WorkButton jump={jump} primary/>
+              <a className="btn" href={resume.href} download>{resume.label}<Icon name="file"/></a>
+            </div>
           </IntroPiece>
         </div>
         <IntroPiece {...parts}><Media shape="portrait" slot={c.portrait} progress={progress}/></IntroPiece>
@@ -122,7 +125,7 @@ export function Page({index,progress=1,jump}:{index:number;progress?:number;jump
               {c.links.map((link,i)=>
                 <div className="row" key={i}>
                   <Snap progress={progress} start={.12+i*.2} duration={.2}>
-                    <Link slot={link}><Icon name={(['code','network'] as const)[i]}/></Link>
+                    <Link slot={link}><Icon name={(['code','network','file'] as const)[i]}/></Link>
                   </Snap>
                 </div>)}
               <Flight {...parts}/>
