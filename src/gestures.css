@@ -1,0 +1,76 @@
+.instrument {
+  position:absolute;
+  pointer-events:none;
+  color:var(--accent);
+  z-index:2;
+  display:grid;
+  place-items:center;
+  filter:drop-shadow(0 0 8px #4de1fa44);
+}
+.instrument>svg {
+  width:100%; height:100%; stroke:currentColor; stroke-width:1.6;
+  stroke-linecap:round; stroke-linejoin:round; fill:#0c1d22;
+}
+.tool-hand {position:absolute;left:30%;top:55%}
+.tool-hand .cursor span {left:auto;right:18px;top:14px}
+.device,.snap-label {position:relative}
+.snap-label,.contact .snap-label>span:not(.cursor) {display:flex;align-items:center;gap:20px}
+.snap-label .cursor {left:48%;top:38%}
+.axis {position:absolute;inset:0 auto 0 0;width:1px;background:#9ca8ac;transform-origin:top}
+[data-building] .axis {background:linear-gradient(#9ca8ac 70%,var(--accent))}
+.draft-tip {position:absolute;left:0}
+.draft-tip .cursor span {left:auto;right:24px;top:10px}
+.timeline {
+  transform-origin:100% 100%;
+  transform:perspective(1050px) translateY(max(var(--lift-limit,-100dvh),var(--lift,0px))) rotateZ(var(--roll-paper,0deg)) rotateX(var(--pitch-paper,0deg));
+}
+.timeline .contents {position:relative}
+.timeline .contents:before,.timeline .contents:after {
+  content:'';position:absolute;pointer-events:none;
+}
+.timeline .contents:before {
+  inset:0 0 0 -6%;border:1px solid #aadcff45;
+  background:
+    linear-gradient(135deg,#21384b99,#0a192be8),
+    repeating-linear-gradient(transparent 0 23px,#cbf1ff2e 23px 24px);
+  clip-path:polygon(0 0,100% 0,100% calc(100% - var(--curl,0px)),calc(100% - var(--curl,0px)) 100%,0 100%);
+  transform-origin:top;transform:scaleY(var(--draw,1));
+}
+.timeline .contents:after {
+  right:0;bottom:0;width:var(--curl,0);height:var(--curl,0);
+  border-radius:15% 0 80% 0;
+  background:linear-gradient(135deg,#39516c 0%,#99c1d1 22%,#d7faff 39%,#85b6ce 49%,transparent 50%);
+  filter:drop-shadow(-5px -6px 7px #021023ab);
+}
+.monitor {position:relative;width:100%}
+.scanner {width:2px;inset-block:-3%;background:var(--accent);box-shadow:0 0 9px var(--accent)}
+.scanner>i {position:absolute;inset:0 0 0 auto;width:4em;background:linear-gradient(90deg,transparent,#72edfa30)}
+.scanner>svg {position:absolute;width:34px;height:34px;top:10%;stroke-width:1.9}
+.device {height:100%}
+.device .viewport {opacity:var(--screen,1)}
+.pulse {inset:0}
+.pulse svg {fill:none;stroke-width:2.5;filter:drop-shadow(0 0 4px #72edfaaa)}
+.model .caption {position:absolute;bottom:3%;font-size:clamp(10px,1.55dvh,14px)}
+.blueprint {position:absolute;inset:1% 0 15%;filter:drop-shadow(0 4px 12px #13c6ff50)}
+.blueprint>svg {width:100%;height:100%}
+.model-grip {position:absolute;left:50%}
+.histora .stand {background:linear-gradient(#34434b,#0d1316);border-radius:1px 1px 6px 6px}
+.websites {--spread-x:52%;--spread-y:0%}
+.resize {right:5px;bottom:5px;width:28px}
+.browser .bar:after {content:'';height:34%;width:48%;margin-left:10%;border:1px solid var(--line);border-radius:10px}
+.list,.row {position:relative}
+.seal {right:1%;width:min(6.5dvh,56px)}
+.flight-path {position:absolute;inset:0;width:100%;height:100%;fill:none;stroke:var(--accent);stroke-dasharray:4 6;pointer-events:none}
+.plane {width:36px;transform:translate(50%,-50%)}
+.plane>svg {fill:#153a44}
+@media(max-width:700px) and (orientation:portrait){
+  .monitor {width:17.4375dvh}
+  .frame .monitor {width:20.25dvh}
+  .device {height:31dvh}
+  .plane {width:26px}
+  .scanner>svg {width:25px}
+  .timeline {--lift-limit:-11dvh}
+  .qualification .copy {transform:translateY(max(-7dvh,calc(var(--lift,0px)*.64)))}
+  .seal {width:34px}
+  .resize {width:22px}
+}

@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.checks/
+portfolio-info.txt
+media-originals/
+.env
+.env.*
+!.env.example
+.vercel/
