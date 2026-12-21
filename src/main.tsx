@@ -6,10 +6,11 @@ import { Icon } from './Media'
 import { DiveControls, SimpleDive, useDive } from './Dive'
 import { chapters, number, ui } from './chapters'
 import { cameraPose, clamp, frameAt, last, range, rest, sinkingCard, smooth, stride, submerged, type Frame } from './motion'
-import { scrollCamera } from './scrollCamera'
+import { listenForSwipes, scrollCamera } from './scrollCamera'
 import './style.css'
 
 const preference = matchMedia('(prefers-reduced-motion: reduce)')
+const phoneScreen = matchMedia('(max-width: 700px), (pointer: coarse) and (max-height: 700px)')
 const Water = lazy(()=>import('./Water'))
 const initial = Math.max(0,chapters.findIndex(c=>c.id===location.hash.slice(1)))
 document.title = ui.brand.join(' / ').toUpperCase() + ' — ' + chapters[0].title
@@ -21,13 +22,13 @@ function supported() {
   } catch { return false }
 }
 
-function Stage({frame:scrollFrame,jump,fail,measure,wrecks}:{wrecks:number[]; frame:Frame; jump:Jump; fail:()=>void; measure:(bottom:number)=>void}) {
+function Stage({frame:scrollFrame,jump,fail,measure,wrecks,phone,crossing}:{wrecks:number[]; frame:Frame; jump:Jump; fail:()=>void; measure:(bottom:number)=>void; phone:boolean; crossing:boolean}) {
   const dry=useRef<HTMLDivElement>(null),wet=useRef<HTMLDivElement>(null)
   const {dive,change,depth} = useDive()
   const {index,sink,empty} = scrollFrame
   const recovering = dive?.exit === 'recover'
   const arriving = scrollFrame.drift < 0
-  const build = useAssembly(index,!empty && (arriving || scrollFrame.level===rest),recovering,scrollFrame.drift)
+  const build = useAssembly(index,!empty && (arriving || scrollFrame.level===rest),recovering,scrollFrame.drift,phone)
   // The camera crosses the very same mesh and clipping edge as the cards.
   const travel = smooth(range(depth,0,.82))
   const frame = dive ? {...scrollFrame,level:rest - travel*(rest+.06)} : scrollFrame
@@ -51,7 +52,7 @@ function Stage({frame:scrollFrame,jump,fail,measure,wrecks}:{wrecks:number[]; fr
   } else if(dive){
     style = {...pose,transform:`translateY(${-105*travel}%) scale(${1+.14*travel}) ${pose.transform}`}
   }
-  const page=useMemo(()=><Page key={index} index={index} progress={build} jump={jump}/>,[index,build,jump])
+  const page=useMemo(()=><Page key={index} index={index} progress={phone?1:build} placing={phone && build<1} jump={jump}/>,[index,build,jump,phone])
   useLayoutEffect(()=>{
     const chapter=dry.current?.querySelector<HTMLElement>('.chapter')
     if(!chapter) return
@@ -73,16 +74,16 @@ function Stage({frame:scrollFrame,jump,fail,measure,wrecks}:{wrecks:number[]; fr
   },[index,empty,measure])
   const emerging = arriving && scrollFrame.level<rest
   return <div className="stage" data-index={index} data-build={build} data-level={level} data-sink={sink}
-    data-position={scrollFrame.position} data-recovering={recovering || undefined}>
-    <div className="layer" ref={dry} inert={sink>0 || emerging || build<1 || !!dive}>
+    data-position={scrollFrame.position} data-crossing={crossing || undefined} data-recovering={recovering || undefined}>
+    <div className="layer" ref={dry} inert={crossing || sink>0 || emerging || build<1 || !!dive}>
       {!empty && <div className="card" style={style}>{page}</div>}
     </div>
     <div className="layer wet" ref={wet} aria-hidden inert>
       {level<.79 && !empty && !emerging && (!dive || recovering) && <div className="card" style={style}>{page}</div>}
     </div>
     <Suspense fallback={null}>
-      <Water frame={frame} build={build} dry={dry} wet={wet} fail={fail} dive={dive} depth={depth}/>
-      <DiveControls available={build===1 && level===rest && !empty} wrecks={wrecks} jump={jump}
+      <Water frame={frame} build={phone?1:build} dry={dry} wet={wet} fail={fail} dive={dive} depth={depth} compact={phone}/>
+      <DiveControls available={!crossing && build===1 && level===rest && !empty} wrecks={wrecks} jump={jump}
         dive={dive} change={change} depth={depth}/>
     </Suspense>
   </div>
@@ -90,6 +91,7 @@ function Stage({frame:scrollFrame,jump,fail,measure,wrecks}:{wrecks:number[]; fr
 function App(){
   const [webgl,setWebgl]=useState(supported)
   const [skip,setSkip]=useState(preference.matches)
+  const [phone,setPhone]=useState(phoneScreen.matches)
   const stacked=skip||!webgl
   const [position,setPosition]=useState(initial)
   const camera = useMemo(()=>scrollCamera(initial,setPosition),[])
@@ -111,22 +113,36 @@ function App(){
 
   useLayoutEffect(()=>{
     const reduce=()=>setSkip(preference.matches)
+    const resize=()=>setPhone(phoneScreen.matches)
     preference.addEventListener('change',reduce)
-    return ()=>preference.removeEventListener('change',reduce)
+    phoneScreen.addEventListener('change',resize)
+    return ()=>{
+      preference.removeEventListener('change',reduce)
+      phoneScreen.removeEventListener('change',resize)
+    }
   },[])
 
   useLayoutEffect(()=>{
     if(target.current || scrollY || stacked) jump(target.current)
     let distance=0
-    let swiping=false
-    function input(event:Event) {
-      // Native touch scrolling already eases through the fling. A second
-      // spring would leave the scene trailing the finger and momentum.
-      swiping=event.type==='touchmove'
+    function archive(index:number){
+      setWrecks(found=>found.includes(index) ? found : [index,...found])
     }
+    const stopSwipes = phone && !stacked ? listenForSwipes(direction=>{
+      if(camera.crossing || document.querySelector('dialog[open]')) return
+      const from=target.current
+      const to=from+direction
+      if(to<0 || to>last) return
+      camera.cross(to,()=>{
+        if(direction>0) archive(from)
+        jump(to)
+      })
+    }) : undefined
     function sync(event?:Event) {
       if(!stacked && event?.type!=='scroll') distance=document.documentElement.scrollHeight-innerHeight
-      if(document.querySelector('.dive[open],.media-viewer[open]')) return
+      if(camera.crossing || document.querySelector('dialog[open]')) return
+      // Rotation changes the scroll distance represented by each chapter.
+      if(phone && !stacked && event?.type==='resize') return jump(target.current)
       const from = previous.current
       const outgoing = stacked ? from : frameAt(from).index
       const threshold = outgoing + submerged
@@ -143,26 +159,24 @@ function App(){
         const progress = clamp(scrollY/distance)
         next = progress*last
         crossed = from < threshold && next >= threshold
-        if(event?.type==='scroll' && !swiping) camera.follow(next)
+        if(event?.type==='scroll') camera.follow(next)
         else camera.cut(next)
       }
       if(event?.type==='scroll' && crossed && outgoing<last){
-        setWrecks(found=>found.includes(outgoing) ? found : [outgoing,...found])
+        archive(outgoing)
       }
       previous.current = next
     }
-    const inputs=['touchmove','scrollend','wheel','keydown']
-    for(const type of inputs) window.addEventListener(type,input,{passive:true})
     window.addEventListener('scroll',sync,{passive:true})
     window.addEventListener('resize',sync)
     sync()
     return ()=>{
       camera.cancel()
-      for(const type of inputs) window.removeEventListener(type,input)
+      stopSwipes?.()
       window.removeEventListener('scroll',sync)
       window.removeEventListener('resize',sync)
     }
-  },[stacked,jump,camera])
+  },[stacked,jump,camera,phone])
 
   useLayoutEffect(()=>{target.current=current},[current])
 
@@ -171,7 +185,7 @@ function App(){
       aria-current={current===i?'step':undefined}/>
   ),[jump,current])
 
-  return <div className={stacked?'static':'animated'}>
+  return <div className={stacked?'static':phone?'animated paged':'animated'}>
     <div className="grid" aria-hidden style={stacked ? undefined : {
       transform:`translate3d(${Math.sin(position*Math.PI)*3}vw,${-4*position}vh,0)`
     }}/>
@@ -184,7 +198,7 @@ function App(){
     </header>
     <main ref={main} style={{height:stacked?undefined:`calc(${100*stride*last}svh + 100dvh)`}}>
       {stacked ? chapters.map((c,i)=><div className="sheet" id={c.id} key={c.id}><Page index={i} jump={jump}/></div>) :
-        <Stage wrecks={wrecks} frame={frame} jump={jump} fail={fail} measure={measure}/>}
+        <Stage wrecks={wrecks} frame={frame} jump={jump} fail={fail} measure={measure} phone={phone} crossing={camera.crossing}/>}
     </main>
     <footer>
       <div className="count" aria-label={ui.current} aria-live="polite">{number(current+1)} <b>/</b> <span>{number(last+1)}</span></div>
@@ -195,7 +209,7 @@ function App(){
       </nav>
       {stacked && <SimpleDive wrecks={wrecks} jump={jump}/>}
       <button className="scroll" onClick={()=>jump(current===last?0:current+1)}>
-        {current===last?ui.back:ui.scroll}<Icon name={current===last?'up':'down'}/>
+        {current===last?ui.back:phone?'Swipe up':ui.scroll}<Icon name={current===last?'up':'down'}/>
       </button>
     </footer>
   </div>

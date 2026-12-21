@@ -8,11 +8,25 @@ const tools = [null,'scanner','pulse','blueprint',null,'resize','seal','plane']
 
 const last = tools.length
 
+async function touchControls(page) {
+  const client=await page.context().newCDPSession(page)
+  return async (dy,dx=0)=>{
+    const send=(type,points)=>client.send('Input.dispatchTouchEvent',{type,touchPoints:points})
+    const y=dy>0?200:650
+    await send('touchStart',[{x:160,y}])
+    for(let step=1;step<=4;step++){
+      await send('touchMove',[{x:160+dx*step/4,y:y+dy*step/4}])
+    }
+    await send('touchEnd',[])
+  }
+}
+
 async function verify(viewport) {
   const mobile = viewport.width < 700
   const browser = await chromium.launch({ channel:'chrome', args:['--enable-unsafe-swiftshader'] })
   try {
     const page = await browser.newPage({ viewport, isMobile:mobile, hasTouch:mobile, deviceScaleFactor:mobile?2:1 })
+    const swipe=mobile ? await touchControls(page) : null
     const errors = []
     page.on('pageerror', error => errors.push(error.message))
     page.on('response', r => { if (r.status() >= 400) errors.push(r.url()) })
@@ -67,7 +81,13 @@ async function verify(viewport) {
       await portrait.locator('.image-open').tap()
       await page.locator('.media-viewer[open] img').evaluate(el=>el.decode())
       assert.match(await page.locator('.media-viewer[open] img').getAttribute('src'),/portrait\.png$/)
+      await swipe(-120)
+      assert.equal(await page.locator('[data-crossing]').count(),0)
       await page.keyboard.press('Escape')
+      await swipe(120)
+      await swipe(-18)
+      await swipe(-10,100)
+      assert.equal(await page.locator('[data-crossing]').count(),0)
     }
     await page.waitForTimeout(60_200)
     assert.deepEqual(await sample(),intro)
@@ -156,19 +176,27 @@ async function verify(viewport) {
     await closed()
 
     for(let i=0;i<last;i++){
-      const empty = await seek(i+.6)
-      assert(!empty.count && !empty.wet && !empty.cursors.length && !empty.tools.length)
-      await seek(i+.83)
-      // Stop just inside the next chapter. Each tool must finish on its own.
-      await page.waitForFunction(() => {
-        const progress = Number(document.querySelector('.stage').dataset.build)
-        return progress >= .46 && progress < .85
-      }, undefined, {timeout:5000})
+      if(mobile){
+        await swipe(i%2 ? -480 : -70)
+        if(i===0) await swipe(-130) // momentum or a second gesture cannot skip a chapter
+        await page.waitForFunction(()=>Number(document.querySelector('.stage[data-crossing]')?.dataset.level)<0,undefined,{timeout:2500})
+        await page.waitForSelector(`.stage[data-index="${i+1}"]:not([data-crossing])`,{timeout:2500})
+        assert.equal(await page.locator('[data-placing] > .cursor').count(),3)
+        assert.equal(await page.evaluate(()=>scrollY),Math.ceil(await page.evaluate(p=>(document.documentElement.scrollHeight-innerHeight)*p,(i+1)/last)))
+      }else{
+        const empty = await seek(i+.6)
+        assert(!empty.count && !empty.wet && !empty.cursors.length && !empty.tools.length)
+        await seek(i+.83)
+        await page.waitForFunction(() => {
+          const progress = Number(document.querySelector('.stage').dataset.build)
+          return progress >= .46 && progress < .85
+        }, undefined, {timeout:5000})
+      }
       const building = await sample()
       assert.equal(building.index,i+1)
       assert.equal(building.level,intro.level)
       assert(building.build<1 && building.count===1 && !building.wet && building.sink===0)
-      assert.deepEqual([...new Set(building.tools)],tools[i]?[tools[i]]:[])
+      assert.deepEqual([...new Set(building.tools)],!mobile && tools[i]?[tools[i]]:[])
       if(i===3) assert(await page.locator('.layer:not(.wet) .blueprint svg').count())
       await page.waitForSelector('.stage[data-build="1"]',{timeout:5000})
       const ready = await sample()
@@ -221,11 +249,32 @@ async function verify(viewport) {
       assert.equal((await seek(i+1)).build,1)
     }
     assert.equal((await seek(last+1)).level,intro.level)
+    if(mobile) {
+      await swipe(-130)
+      assert.equal(await page.locator('[data-crossing]').count(),0)
+      await swipe(130)
+      await page.waitForSelector('.stage[data-index="7"]:not([data-crossing])',{timeout:2500})
+      assert((await sample()).interactive)
+      await page.setViewportSize({width:viewport.height,height:viewport.width})
+      await page.waitForFunction(()=>scrollY===Math.ceil((document.documentElement.scrollHeight-innerHeight)*7/8),undefined,{timeout:2500})
+      assert.equal((await sample()).index,7)
+      await page.setViewportSize(viewport)
+      await page.waitForFunction(()=>scrollY===Math.ceil((document.documentElement.scrollHeight-innerHeight)*7/8),undefined,{timeout:2500})
+      assert.equal((await sample()).index,7)
+      await swipe(-100)
+      await page.waitForSelector('.stage[data-index="8"]:not([data-crossing])',{timeout:2500})
+      console.log('Single-swipe navigation and boundaries passed')
+    }
     await pearl.click()
     await readyBelow()
     assert.deepEqual(await deep.locator('.wreck').evaluateAll(els=>els.map(el=>el.dataset.id)),
       ['achievements','websites','frame','histora','trailmedic','fraudshield','qualification','intro'])
     assert(await deep.locator('.wreck .blueprint polygon').count()>20)
+    if(mobile){
+      await swipe(-200)
+      await page.waitForFunction(()=>document.querySelector('.seabed').scrollTop>0)
+      assert.equal(await page.locator('.stage[data-crossing]').count(),0)
+    }
     await deep.getByRole('button',{name:'Recover TrailMedic'}).click()
     await closed()
     await page.waitForSelector('.stage[data-index="3"][data-build="1"]')

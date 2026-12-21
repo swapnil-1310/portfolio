@@ -2,9 +2,11 @@ import { Fragment, useLayoutEffect, useRef, useState, type ReactNode } from 'rea
 import { clamp, descent, range, smooth } from './motion'
 import { ui } from './chapters'
 
+export const placementTime = (index:number)=>index===0 ? 1150 : 820
+
 // Each newly entered dry chapter owns one clock. Reversing a partial dunk
 // restores the finished layout without replaying the cursor sequence.
-export function useAssembly(index: number, dry: boolean, recovering:boolean, drift:number) {
+export function useAssembly(index: number, dry: boolean, recovering:boolean, drift:number, phone:boolean) {
   const previous = useRef<number | null>(null)
   const seen = useRef(new Set<number>())
   const [progress, setProgress] = useState(0)
@@ -13,7 +15,7 @@ export function useAssembly(index: number, dry: boolean, recovering:boolean, dri
   useLayoutEffect(() => {
     const entering = previous.current !== index
     previous.current = index
-    if (!dry || !entering || recovering) {
+    if (!dry || !entering || recovering || (phone && seen.current.has(index))) {
       setProgress(1)
       return
     }
@@ -21,6 +23,12 @@ export function useAssembly(index: number, dry: boolean, recovering:boolean, dri
     const duration = seen.current.has(index) ? 980 : (index===0 ? 2440 : 1900)
     const entry = offset.current
     seen.current.add(index)
+    // CSS moves the completed pieces and cursors together on phones.
+    // React only needs to enable the controls once placement finishes.
+    if(phone){
+      const timer=window.setTimeout(()=>setProgress(1),placementTime(index))
+      return ()=>window.clearTimeout(timer)
+    }
     let previousTime = performance.now()
     let progress = 0
     let id = requestAnimationFrame(step)
@@ -35,8 +43,21 @@ export function useAssembly(index: number, dry: boolean, recovering:boolean, dri
       if (progress < 1) id = requestAnimationFrame(step)
     }
     return () => cancelAnimationFrame(id)
-  }, [index, dry, recovering])
+  }, [index, dry, recovering, phone])
   return dry && !recovering ? progress : 1
+}
+
+function Pointer({tool}:{tool:0|1|2}) {
+  return <>
+    <svg viewBox="0 0 22 25" width="21" height="24"><path fill="currentColor" stroke="#071219" strokeWidth="1.4" d="M1 1L20 15L10 16L5 24Z"/></svg>
+    <span>{ui.cursors[tool]}</span>
+  </>
+}
+
+export function PhoneCursors(){
+  return <>{([0,1,2] as const).map(tool=>
+    <span key={tool} className={'cursor tool'+tool} aria-hidden><Pointer tool={tool}/></span>
+  )}</>
 }
 
 export function Cursor({tool, progress, start, end, wait=0, correction=false}: {
@@ -57,8 +78,7 @@ export function Cursor({tool, progress, start, end, wait=0, correction=false}: {
     transform: `translate(${x}vw,${y}dvh) scale(${(1-leave)*(press ? .85 : 1)})`,opacity:(1-enter)*(1-leave)
   }}>
     {ring>0 && ring<1 && <i style={{transform:`scale(${.3+ring})`,opacity:1-ring}}/>}
-    <svg viewBox="0 0 22 25" width="21" height="24"><path fill="currentColor" stroke="#071219" strokeWidth="1.4" d="M1 1L20 15L10 16L5 24Z"/></svg>
-    <span>{ui.cursors[tool]}</span>
+    <Pointer tool={tool}/>
   </span>
 }
 

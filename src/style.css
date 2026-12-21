@@ -10,6 +10,7 @@
   color:var(--ink);
 }
 body {overscroll-behavior-y:none}
+.paged:not(:has(dialog[open])) :is(.stage,header,footer) {touch-action:pan-x pinch-zoom}
 button,a {display:inline-flex;align-items:center;justify-content:center;gap:10px;color:inherit;font:inherit;cursor:pointer;padding:0;text-decoration:none;border:0;background:none}
 a:hover,button:hover {color:var(--accent)}
 :focus-visible {outline:2px solid var(--accent);outline-offset:4px}
@@ -235,6 +236,47 @@ small {font:13px var(--mono);color:#97a8b1}
 .intro .visual .grip {left:max(15%,100% - 40dvh)}
 .cursor {position:absolute;left:0;top:0;color:#77edfa;font:13px Arial,sans-serif;letter-spacing:0;z-index:3;filter:drop-shadow(0 3px 6px #0007);transform-origin:top left}
 .cursor span {position:absolute;top:20px;left:16px;background:currentColor;border-radius:3px 12px 12px 12px;padding:5px 11px;color:#071116}
+/* Phone placements only animate composited groups, including the three pointers. */
+[data-placing] :is(h1,h2,.eyebrow) {animation:heading-in var(--placement) both}
+[data-placing] :is(.from-snap,.facts,.list,.tag) {animation:copy-in var(--placement) both}
+[data-placing] .from-snap .tag {animation:none}
+[data-placing]>.piece {animation:piece-in var(--placement) both}
+[data-placing]>.cursor {
+  filter:none;animation:point-in var(--placement) both;will-change:transform,opacity;
+}
+[data-placing]>.tool0 {top:11%;left:15%;--dx:37vw;--dy:0px}
+[data-placing]>.tool2 {top:38%;left:10%;--dx:12vw;--dy:2dvh;animation-name:layout-in}
+[data-placing]>.tool1 {top:65%;left:60%;--dx:-10vw;--dy:-4dvh;animation-name:place-in}
+@keyframes heading-in {
+  0%,8% {opacity:0;transform:translate3d(-12px,0,0)}
+  43%,100% {opacity:1;transform:none}
+}
+@keyframes copy-in {
+  0%,26% {opacity:0;transform:translate3d(-12vw,-2dvh,0)}
+  64%,100% {opacity:1;transform:none}
+}
+@keyframes piece-in {
+  0%,37% {opacity:0;transform:translate3d(10vw,4dvh,0) scale(.94)}
+  82%,100% {opacity:1;transform:none}
+}
+@keyframes point-in {
+  0% {opacity:0;transform:translate3d(0,0,0) scale(.6)}
+  9% {opacity:1;transform:translate3d(0,0,0)}
+  43% {opacity:1;transform:translate3d(var(--dx),var(--dy),0)}
+  55%,100% {opacity:0;transform:translate3d(var(--dx),-2dvh,0) scale(.6)}
+}
+@keyframes layout-in {
+  0%,18% {opacity:0;transform:translate3d(0,0,0) scale(.6)}
+  26% {opacity:1;transform:translate3d(0,0,0)}
+  64% {opacity:1;transform:translate3d(var(--dx),var(--dy),0)}
+  78%,100% {opacity:0;transform:translate3d(var(--dx),4dvh,0) scale(.6)}
+}
+@keyframes place-in {
+  0%,28% {opacity:0;transform:translate3d(0,0,0) scale(.6)}
+  37% {opacity:1;transform:translate3d(0,0,0)}
+  82% {opacity:1;transform:translate3d(var(--dx),var(--dy),0)}
+  100% {opacity:0;transform:translate3d(var(--dx),-6dvh,0) scale(.6)}
+}
 .tool0 span {background:#77edfa}
 .tool1 {color:#e1c2ff}
 .tool1 span {background:#e1c2ff}

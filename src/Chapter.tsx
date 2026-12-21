@@ -1,5 +1,5 @@
-import { type ReactNode } from 'react'
-import { Cursor, IntroPiece, ChapterTitle } from './Assembly'
+import { type CSSProperties, type ReactNode } from 'react'
+import { Cursor, IntroPiece, ChapterTitle, PhoneCursors, placementTime } from './Assembly'
 import { Draft, Flight, Pulse, Resize, Scanner, Stamp, reveal, visualStyle } from './Gestures'
 import { range, smooth } from './motion'
 import { Icon, Media } from './Media'
@@ -31,7 +31,7 @@ export function WorkButton({jump,primary=false}:{jump:Jump;primary?:boolean}) {
       {ui.work}<Icon name={primary?'work':'arrow'}/>
     </a>
 }
-export function Page({index,progress=1,jump}:{index:number;progress?:number;jump:Jump}) {
+export function Page({index,progress=1,jump,placing=false}:{index:number;progress?:number;jump:Jump;placing?:boolean}) {
   const c: Chapter = chapters[index]
   const intro = c.id==='intro'
   const head = <>
@@ -134,5 +134,9 @@ export function Page({index,progress=1,jump}:{index:number;progress?:number;jump
       </>
     }
   }
-  return <section aria-label={c.title} className={'chapter '+c.id} data-building={progress<1 || undefined}>{body()}</section>
+  return <section aria-label={c.title} className={'chapter '+c.id} data-building={progress<1 || undefined}
+    data-placing={placing || undefined} style={placing?{'--placement':placementTime(index)+'ms'} as CSSProperties:undefined}>
+    {body()}
+    {placing && <PhoneCursors/>}
+  </section>
 }

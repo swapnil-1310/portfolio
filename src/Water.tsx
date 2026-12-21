@@ -86,16 +86,15 @@ function Surface({motion,compact,tap,scenery}:SceneProps & {tap:Vector3;scenery:
       transparent depthWrite={false} depthTest={false}/>
   </mesh>
 }
-export default function Water({fail,...props}:Props & {fail:()=>void}) {
+export default function Water({fail,compact,...props}:Props & {fail:()=>void;compact:boolean}) {
   // Scroll and the builders only change uniforms. Let the draw loop read
   // the latest committed pose without reconciling another React tree.
   const motion=useRef(props)
   useLayoutEffect(()=>{motion.current=props})
-  return <Scene motion={motion} fail={fail}/>
+  return <Scene motion={motion} fail={fail} compact={compact}/>
 }
 
-const Scene=memo(function Scene({motion,fail}:Pick<SceneProps,'motion'> & {fail:()=>void}) {
-  const compact=useMemo(()=>matchMedia('(max-width: 700px), (pointer: coarse) and (max-height: 700px)').matches,[])
+const Scene=memo(function Scene({motion,fail,compact}:SceneProps & {fail:()=>void}) {
   const container=useRef<HTMLDivElement>(null)
   const scenery=useRef<Group>(null)
   const tap=useMemo(()=>new Vector3(0,0,1),[])
