@@ -12,7 +12,7 @@ async function verify(viewport) {
   const mobile = viewport.width < 700
   const browser = await chromium.launch({ channel:'chrome', args:['--enable-unsafe-swiftshader'] })
   try {
-    const page = await browser.newPage({ viewport, isMobile:mobile, hasTouch:mobile })
+    const page = await browser.newPage({ viewport, isMobile:mobile, hasTouch:mobile, deviceScaleFactor:mobile?2:1 })
     const errors = []
     page.on('pageerror', error => errors.push(error.message))
     page.on('response', r => { if (r.status() >= 400) errors.push(r.url()) })
@@ -59,6 +59,16 @@ async function verify(viewport) {
     }
     const intro = await sample()
     assert(intro.interactive && intro.canvases===1 && intro.fits && intro.sink===0)
+    if(mobile){
+      assert.equal(await page.locator('.stage canvas').evaluate(el=>el.width),viewport.width)
+      assert.equal(await page.locator('#refraction').count(),0)
+      const portrait=page.locator('.portrait')
+      assert.match(await portrait.locator('img').getAttribute('src'),/preview\.webp$/)
+      await portrait.locator('.image-open').tap()
+      await page.locator('.media-viewer[open] img').evaluate(el=>el.decode())
+      assert.match(await page.locator('.media-viewer[open] img').getAttribute('src'),/portrait\.png$/)
+      await page.keyboard.press('Escape')
+    }
     await page.waitForTimeout(60_200)
     assert.deepEqual(await sample(),intro)
     console.log(viewport.width,'idle intro passed')
@@ -123,6 +133,9 @@ async function verify(viewport) {
     assert.deepEqual(await sample(),beforeDive)
     console.log(viewport.width,'empty dive, scroll lock and escape passed')
     const partial = await seek(.375)
+    const filter=await page.locator('.wet .chapter').evaluate(el=>getComputedStyle(el).filter)
+    if(mobile) assert.equal(filter,'none')
+    else assert.match(filter,/refraction/)
     assert.equal(await pearl.count(),0)
     assert(partial.sink>0 && partial.sink<1 && partial.clipped && partial.wet && !partial.interactive)
     await page.waitForTimeout(650)

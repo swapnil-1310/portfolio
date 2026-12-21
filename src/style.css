@@ -63,7 +63,8 @@ nav button[aria-current]:before,nav button:hover:before {background:currentColor
 .layer:not(.wet) {z-index:1}
 .water * {pointer-events:none!important}
 .wet {clip-path:inset(100% 0 0)}
-.wet .chapter {filter:url(#refraction)}
+.wet .chapter {opacity:.62}
+.stage:has(#refraction) .wet .chapter {filter:url(#refraction);opacity:1}
 .card {display:grid;place-items:center;transform-origin:center 60%;padding-bottom:9dvh}
 .chapter {
   width:min(77vw,1350px,155dvh);height:59dvh;

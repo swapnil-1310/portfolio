@@ -27,7 +27,7 @@ export const resume = { label: ui.resume, href: '/Swapnil_Phadke_SDE_Resume.pdf'
 export const chapters: Chapter[] = [
   { id: 'intro', label: 'Intro', title: 'Swapnil Phadke',
     tagline: 'I build AI tools, web apps, and interactive 3D experiences.',
-    portrait: { label: 'Swapnil Phadke', kind: 'image', src: '/swapnil-hero-portrait.png' } },
+    portrait: { label: 'Swapnil Phadke', kind: 'image', src: '/swapnil-hero-portrait.png', poster: '/swapnil-hero-preview.webp' } },
   { id: 'qualification', label: 'Qualification', title: 'Qualification',
     degree: 'B.E. in Computer Engineering',
     timeline: ['Keystone School of Engineering, Pune', 'Savitribai Phule Pune University', 'Third year in 2026. Expected graduation in 2028.'] },

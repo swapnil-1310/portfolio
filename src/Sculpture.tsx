@@ -1,13 +1,14 @@
 import {useEffect, useMemo, useRef} from 'react'
 import {useFrame} from '@react-three/fiber'
-import {DoubleSide, Vector2, type Vector3, type ShaderMaterial} from 'three'
-import {type Frame} from './motion'
+import {DoubleSide, Vector2, type Vector3, type Mesh, type ShaderMaterial} from 'three'
+import type {SceneProps} from './Water'
 import vertexShader from './sculpture.vert?raw'
 import fragmentShader from './sculpture.frag?raw'
 
 // A single tessellated surface, reshaped in the vertex shader for each chapter.
-export function Sculpture({frame,build,tap}:{frame:Frame;build:number;tap:Vector3}) {
+export function Sculpture({motion,compact,tap}:SceneProps & {tap:Vector3}) {
   const target = useMemo(()=>new Vector2(),[])
+  const mesh = useRef<Mesh>(null)
   const shader = useRef<ShaderMaterial>(null)
   const initial = useMemo(()=>({
     pointerPos:{value:new Vector2()}, tap:{value:tap}, aspect:{value:1}, chapter:{value:0},
@@ -26,7 +27,10 @@ export function Sculpture({frame,build,tap}:{frame:Frame;build:number;tap:Vector
     }
   },[target])
   useFrame(({size},dt)=>{
+    const {frame,build}=motion.current
     const uniforms=shader.current!.uniforms
+    if(uniforms.chapter.value!==frame.index) tap.z=1
+    mesh.current!.visible=!frame.empty && frame.sink<.74 && frame.level>-.03
     const pointer:Vector2 = uniforms.pointerPos.value
     pointer.lerp(target,1-Math.exp(-dt*6))
     tap.z=Math.min(1,tap.z+dt*.82)
@@ -39,8 +43,8 @@ export function Sculpture({frame,build,tap}:{frame:Frame;build:number;tap:Vector
     uniforms.waterLevel.value=frame.level
     uniforms.bank.value=frame.bank
   })
-  return <mesh frustumCulled={false} visible={!frame.empty && frame.sink<.94}>
-    <planeGeometry args={[2,2,288,72]}/>
+  return <mesh ref={mesh} frustumCulled={false}>
+    <planeGeometry args={[2,2,compact ? 144 : 288,compact ? 36 : 72]}/>
     <shaderMaterial ref={shader} uniforms={initial} vertexShader={vertexShader} fragmentShader={fragmentShader}
       side={DoubleSide}/>
   </mesh>

@@ -18,10 +18,10 @@ export function medusaGeometry(compact: boolean) {
       }
     }
   }
-  strip(0,compact?96:160,compact?32:52) // mantle
-  strip(1,compact?5:8,compact?60:100,6) // folded oral arms
-  strip(2,1,compact?45:84,compact?34:56) // trailing filaments
-  strip(3,compact?24:40,14,4) // luminous lobes
+  strip(0,compact?64:160,compact?18:52) // mantle
+  strip(1,compact?4:8,compact?36:100,6) // folded oral arms
+  strip(2,1,compact?24:84,compact?24:56) // trailing filaments
+  strip(3,compact?14:40,compact?8:14,4) // luminous lobes
   geometry.setAttribute('position',new Float32BufferAttribute(vertices,3))
   geometry.setIndex(indices)
   geometry.instanceCount=compact?4:5

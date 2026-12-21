@@ -1,8 +1,8 @@
 import {useEffect, useMemo, useRef} from 'react'
 import {useFrame, useThree} from '@react-three/fiber'
 import {AdditiveBlending, DoubleSide, Group, ShaderMaterial, Vector3, Vector4} from 'three'
-import {range, smooth, rest, type Frame} from './motion'
-import type {Dive} from './Dive'
+import {range, smooth, rest} from './motion'
+import type {SceneProps} from './Water'
 import {medusaGeometry} from './medusa'
 import oceanFragment from './ocean.frag?raw'
 import medusaVertex from './medusa.vert?raw'
@@ -50,13 +50,11 @@ function makeSea(){
   return {uniforms,ocean,medusa,floor,rays}
 }
 
-type Props = {frame:Frame; dive:Dive|null; depth:number}
-export function Ocean({frame,dive,depth}:Props){
+export function Ocean({motion,compact}:SceneProps){
   const group = useRef<Group>(null)
   const {uniforms:u,ocean,medusa,floor,rays} = useMemo(makeSea,[])
-  const compact = useMemo(()=>window.innerWidth<740,[])
   const geometry = useMemo(()=>medusaGeometry(compact),[compact])
-  const wings = useMemo(mantaGeometry,[])
+  const wings = useMemo(()=>mantaGeometry(compact),[compact])
   const {gl,camera,scene} = useThree()
   useEffect(()=>{
     // Prepare hidden materials before the first trip through the waterline.
@@ -72,11 +70,13 @@ export function Ocean({frame,dive,depth}:Props){
   },[geometry,ocean,medusa,floor,wings,rays])
 
   useFrame(({size},delta)=>{
+    const {frame,dive,depth}=motion.current
     const aspect = size.width/size.height
     const mobile = aspect < 1 && size.width <= 700
     const clarity = dive ? smooth(range(depth,.12,.93)) : frame.immersion
     group.current!.visible = clarity>0
     if(!clarity) return
+    floor.visible=rays.visible=!dive
     u.aspect.value = aspect
     u.height.value = size.height
     u.waterLevel.value = frame.level
@@ -133,7 +133,7 @@ export function Ocean({frame,dive,depth}:Props){
         bell.y += progress*(near ? .72 : .24)
         bell.z *= (near ? .77 : .91)*(1+progress)
       })
-    } else if(!dive.paused){
+    } else if(!dive.paused && !compact){
       const stage = gl.domElement.closest<HTMLElement>('.stage')
       stage?.style.setProperty('--light-x', (x*100+Math.sin(t*.7)*14).toFixed(1)+'%')
       stage?.style.setProperty('--light-y', (y*80-17).toFixed(1)+'%')
@@ -143,10 +143,10 @@ export function Ocean({frame,dive,depth}:Props){
     <mesh frustumCulled={false} material={ocean} renderOrder={1}>
       <planeGeometry args={[2,2]}/>
     </mesh>
-    <mesh frustumCulled={false} visible={!dive} material={floor} renderOrder={2}>
-      <planeGeometry args={[2,2,compact ? 88 : 158,124]}/>
+    <mesh frustumCulled={false} material={floor} renderOrder={2}>
+      <planeGeometry args={[2,2,compact ? 56 : 158,compact ? 64 : 124]}/>
     </mesh>
     <mesh frustumCulled={false} geometry={geometry} material={medusa} renderOrder={3}/>
-    <mesh frustumCulled={false} visible={!dive} geometry={wings} material={rays} renderOrder={4}/>
+    <mesh frustumCulled={false} geometry={wings} material={rays} renderOrder={4}/>
   </group>
 }

@@ -117,7 +117,15 @@ function App(){
 
   useLayoutEffect(()=>{
     if(target.current || scrollY || stacked) jump(target.current)
+    let distance=0
+    let swiping=false
+    function input(event:Event) {
+      // Native touch scrolling already eases through the fling. A second
+      // spring would leave the scene trailing the finger and momentum.
+      swiping=event.type==='touchmove'
+    }
     function sync(event?:Event) {
+      if(!stacked && event?.type!=='scroll') distance=document.documentElement.scrollHeight-innerHeight
       if(document.querySelector('.dive[open],.media-viewer[open]')) return
       const from = previous.current
       const outgoing = stacked ? from : frameAt(from).index
@@ -132,10 +140,10 @@ function App(){
         const visible = items.findIndex(node=>node.getBoundingClientRect().bottom>innerHeight*.5)
         setPosition(visible<0?last:visible)
       } else {
-        const progress = clamp(scrollY/(document.documentElement.scrollHeight-innerHeight))
+        const progress = clamp(scrollY/distance)
         next = progress*last
         crossed = from < threshold && next >= threshold
-        if(event?.type==='scroll') camera.follow(next)
+        if(event?.type==='scroll' && !swiping) camera.follow(next)
         else camera.cut(next)
       }
       if(event?.type==='scroll' && crossed && outgoing<last){
@@ -143,17 +151,25 @@ function App(){
       }
       previous.current = next
     }
+    const inputs=['touchmove','scrollend','wheel','keydown']
+    for(const type of inputs) window.addEventListener(type,input,{passive:true})
     window.addEventListener('scroll',sync,{passive:true})
     window.addEventListener('resize',sync)
     sync()
     return ()=>{
       camera.cancel()
+      for(const type of inputs) window.removeEventListener(type,input)
       window.removeEventListener('scroll',sync)
       window.removeEventListener('resize',sync)
     }
   },[stacked,jump,camera])
 
   useLayoutEffect(()=>{target.current=current},[current])
+
+  const navButtons=useMemo(()=>chapters.map((c,i)=>
+    <button key={c.id} onClick={()=>jump(i)} title={c.title} aria-label={c.title}
+      aria-current={current===i?'step':undefined}/>
+  ),[jump,current])
 
   return <div className={stacked?'static':'animated'}>
     <div className="grid" aria-hidden style={stacked ? undefined : {
@@ -175,8 +191,7 @@ function App(){
       <nav aria-label={ui.nav} style={stacked ? undefined : {
         '--playhead': (position+.5)*100/chapters.length+'%'
       } as React.CSSProperties}>
-        {chapters.map((c,i)=><button key={c.id} onClick={()=>jump(i)} title={c.title} aria-label={c.title}
-          aria-current={current===i?'step':undefined}/>)}
+        {navButtons}
       </nav>
       {stacked && <SimpleDive wrecks={wrecks} jump={jump}/>}
       <button className="scroll" onClick={()=>jump(current===last?0:current+1)}>

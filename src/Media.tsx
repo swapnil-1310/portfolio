@@ -45,9 +45,9 @@ function etch(y: number) {
   }
   return d
 }
-const lines = Array.from({length:155},(_,i) => etch(39+i*2.6)).join('')
 const Portrait = memo(function Portrait() {
   const ink = useId()
+  const lines = Array.from({length:155},(_,i) => etch(39+i*2.6)).join('')
   return <svg className="portrait-art" viewBox="0 0 380 454" preserveAspectRatio="xMidYMax meet" aria-hidden>
     <defs>
       <linearGradient id={ink} x1="0" x2="0.95" y1="0" y2=".35">
@@ -135,10 +135,10 @@ function MediaViewer({slot}:{slot:MediaSlot}){
       setExpanded(value=>!value)
     }
   }
-  const preview = video ? slot.poster : slot.src
+  const preview = slot.poster ?? (video ? undefined : slot.src)
   const action = video ? ui.playVideo : ui.openImage
   return <>
-    {preview && <img src={preview} alt={video?'':slot.label}/>}
+    {preview && <img src={preview} decoding="async" alt={video?'':slot.label}/>}
     <button ref={trigger} className={'media-trigger '+(video?'video-start':'image-open')}
       aria-haspopup="dialog" aria-label={action+' '+slot.label} onClick={show}>
       <span><Icon name={video?'play':'fullscreen'}/></span>
