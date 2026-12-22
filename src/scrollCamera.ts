@@ -1,3 +1,5 @@
+const swipeDurationMs = 1400
+
 // Follow native scroll with a critically damped spring. Keep a single frame
 // request alive across wheel ticks. A large seek cuts straight to its target.
 export function scrollCamera(initial:number, publish:(position:number)=>void) {
@@ -60,7 +62,7 @@ export function scrollCamera(initial:number, publish:(position:number)=>void) {
       // A slow first shader draw must not skip the entire waterline.
       elapsed += Math.min(75,Math.max(0,now-previous))
       previous = now
-      const t = elapsed/920
+      const t = elapsed/swipeDurationMs
       if(t>=1) return arrive()
       // Keep most of the time for the water between the two resting poses.
       const phase = t + .1*Math.sin(2*Math.PI*t)

@@ -32,7 +32,7 @@ For images, `poster` is an optional lightweight preview. The full-size `src` loa
 
 Native scroll drives one camera path. Each whole number along it centres a chapter. `src/scrollCamera.ts` eases small scroll steps, settles on the exact position and skips the motion for large jumps or direct navigation. In `src/motion.ts`, adjust `stride` for the distance between chapters and `cameraPose` for the framing. The Intro frame and Qualification paper have individual motions in `sinkingCard`.
 
-On phones, swipe up or down at least 36 CSS pixels to play the water transition to the adjacent chapter. The crossing takes about 920 ms and ignores additional swipes until it settles. The archive and media viewer handle their own gestures. Skip effects and reduced motion keep native scrolling.
+On phones, swipe up or down at least 36 CSS pixels to play the water transition to the adjacent chapter. The crossing takes about 1.4 seconds and ignores additional swipes until it settles. Adjust `swipeDurationMs` in `src/scrollCamera.ts` to change the speed. The archive and media viewer handle their own gestures. Skip effects and reduced motion keep native scrolling.
 
 On phone-sized screens, `src/Water.tsx` uses one canvas pixel per CSS pixel, fewer mesh subdivisions and a translucent submerged card. Desktop keeps the SVG refraction filter.
 

@@ -177,11 +177,19 @@ async function verify(viewport) {
 
     for(let i=0;i<last;i++){
       if(mobile){
+        const started=await page.evaluate(()=>performance.now())
         await swipe(i%2 ? -480 : -70)
         if(i===0) await swipe(-130) // momentum or a second gesture cannot skip a chapter
         await page.waitForFunction(()=>Number(document.querySelector('.stage[data-crossing]')?.dataset.level)<0,undefined,{timeout:2500})
-        await page.waitForSelector(`.stage[data-index="${i+1}"]:not([data-crossing])`,{timeout:2500})
-        assert.equal(await page.locator('[data-placing] > .cursor').count(),3)
+        // Placement starts as the chapter emerges and can finish before
+        // Playwright gets back to the page after the longer crossing.
+        await page.waitForFunction(index=>{
+          const stage=document.querySelector('.stage')
+          return +stage.dataset.index===index && +stage.dataset.build<1 &&
+            stage.querySelectorAll('[data-placing] > .cursor').length===3
+        },i+1,{timeout:2500})
+        await page.waitForFunction(()=>!document.querySelector('.stage').hasAttribute('data-crossing'),undefined,{timeout:2500})
+        assert(await page.evaluate(()=>performance.now())-started>=1350)
         assert.equal(await page.evaluate(()=>scrollY),Math.ceil(await page.evaluate(p=>(document.documentElement.scrollHeight-innerHeight)*p,(i+1)/last)))
       }else{
         const empty = await seek(i+.6)
@@ -195,7 +203,8 @@ async function verify(viewport) {
       const building = await sample()
       assert.equal(building.index,i+1)
       assert.equal(building.level,intro.level)
-      assert(building.build<1 && building.count===1 && !building.wet && building.sink===0)
+      if(!mobile) assert(building.build<1)
+      assert(building.count===1 && !building.wet && building.sink===0)
       assert.deepEqual([...new Set(building.tools)],!mobile && tools[i]?[tools[i]]:[])
       if(i===3) assert(await page.locator('.layer:not(.wet) .blueprint svg').count())
       await page.waitForSelector('.stage[data-build="1"]',{timeout:5000})
